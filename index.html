@@ -1554,10 +1554,15 @@
       return key;
     }
 
-    const ytSrc = (key, { sound = false } = {}) =>
-      `https://www.youtube-nocookie.com/embed/${encodeURIComponent(key)}?autoplay=1&mute=${sound ? 0 : 1}&controls=${sound ? 1 : 0}&loop=1&playlist=${encodeURIComponent(key)}&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1`;
+    // Dokunmatik cihazlar (telefon/tablet): tarayıcı otomatik oynatmayı engelleyebilir, YouTube'un kendi oynat tuşuna dokunulabilsin
+    const isTouch = () => matchMedia("(hover: none), (pointer: coarse)").matches;
+    const ytSrc = (key, { sound = false, controls = sound } = {}) =>
+      `https://www.youtube-nocookie.com/embed/${encodeURIComponent(key)}?autoplay=1&mute=${sound ? 0 : 1}&controls=${controls ? 1 : 0}&loop=1&playlist=${encodeURIComponent(key)}&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3${controls ? "" : "&disablekb=1"}`;
     // Kapsayıcıyı dolduracak şekilde (object-fit: cover gibi) yerleşen iframe
-    const coverFrame = (key) => `<iframe src="${ytSrc(key)}" title="Fragman" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"
+    const coverFrame = (key, { tappable = false } = {}) => tappable
+      ? `<iframe src="${ytSrc(key, { controls: true })}" title="Fragman" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"
+      class="absolute inset-0 w-full h-full border-0"></iframe>`
+      : `<iframe src="${ytSrc(key)}" title="Fragman" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"
       class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 border-0 pointer-events-none" style="width:max(100%,177.78cqh);height:max(100%,56.25cqw)"></iframe>`;
 
     async function playHeroTrailer(m) {
@@ -1583,7 +1588,14 @@
       // Fragmanın üstündeki bulanık afişi kaldır, koyu geçişi yalnızca alt kenarda bırak (silik görünmesin)
       [...banner.children].forEach((c) => { if (!c.classList.contains("bg-gradient-to-t")) c.remove(); });
       banner.querySelectorAll(".bg-gradient-to-t").forEach((g) => { g.className = "absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-ink-800 to-transparent pointer-events-none"; });
-      banner.insertAdjacentHTML("afterbegin", `<div data-trailer class="absolute inset-0 bg-black">${coverFrame(key)}</div>`);
+      const touch = isTouch();
+      banner.insertAdjacentHTML("afterbegin", `<div data-trailer class="absolute inset-0 bg-black">${coverFrame(key, { tappable: touch })}</div>`);
+      if (touch) {
+        // Telefonda fragmanın üzerine başlık binmesin, alt geçiş dokunmayı engellemesin; oynat tuşuna basılabilsin
+        banner.querySelectorAll(".bg-gradient-to-t").forEach((g) => g.remove());
+        const next = banner.nextElementSibling;
+        if (next) { next.classList.remove("-mt-24", "sm:-mt-32"); next.classList.add("mt-4"); }
+      }
       banner.insertAdjacentHTML("beforeend", `
         <div class="absolute left-3 top-3 z-20 flex gap-2">
           <button type="button" data-trailer-sound class="h-9 px-3 rounded-full bg-black/70 hover:bg-black text-xs font-semibold inline-flex items-center gap-1.5">
@@ -1594,6 +1606,8 @@
       banner.querySelector("[data-trailer-sound]").addEventListener("click", (e) => {
         const f = banner.querySelector("[data-trailer] iframe");
         f.src = ytSrc(key, { sound: true });
+        f.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen");
+        f.setAttribute("allowfullscreen", "");
         f.classList.remove("pointer-events-none");
         banner.querySelectorAll(".bg-gradient-to-t").forEach((g) => g.remove());
         // Başlık alanı videonun üstüne binmesin; YouTube kontrolleri görünsün
