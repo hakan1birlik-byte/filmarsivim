@@ -56,6 +56,15 @@
       .tile:hover { transform: scale(1.07); z-index: 5; box-shadow: 0 14px 30px rgba(0,0,0,.7); }
     }
     .hero-fade { animation: fadeIn .5s ease-out; }
+
+    /* Giriş ekranı: kayan afiş duvarı */
+    .wall-row { display: flex; gap: 12px; width: max-content; animation: wallMove var(--d, 80s) linear infinite; }
+    .wall-row.rev { animation-direction: reverse; }
+    .wall-row img { width: 118px; aspect-ratio: 2/3; object-fit: cover; border-radius: 6px; flex-shrink: 0; }
+    @media (min-width: 640px) { .wall-row img { width: 150px; } }
+    @keyframes wallMove { from { transform: translateX(0) } to { transform: translateX(-50%) } }
+    .rise { animation: rise .6s cubic-bezier(.2,.8,.2,1) both; }
+    @keyframes rise { from { transform: translateY(16px); opacity: 0 } to { transform: none; opacity: 1 } }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   </style>
 </head>
@@ -66,8 +75,8 @@
   <header id="topbar" class="top-safe fixed top-0 inset-x-0 z-40 transition-colors duration-300 bg-gradient-to-b from-black/85 to-transparent">
     <div class="px-3 sm:px-8 lg:px-12 h-16 sm:h-[68px] flex items-center gap-2 sm:gap-3">
       <a href="#" class="flex flex-col select-none">
-        <span class="font-display text-[22px] sm:text-[36px] leading-none tracking-wide text-brand">FİLM ARŞİVİM</span>
-        <span class="mt-0.5 flex items-center gap-1.5 min-w-0">
+        <span class="font-display text-[24px] sm:text-[36px] leading-[1.15] pt-[3px] tracking-wide text-brand whitespace-nowrap drop-shadow-[0_2px_6px_rgba(0,0,0,.6)]">FİLM ARŞİVİM</span>
+        <span class="-mt-0.5 flex items-center gap-1.5 min-w-0">
           <span id="ownerName" title="Adını değiştirmek için dokun" class="max-w-[120px] sm:max-w-[200px] truncate text-[10px] sm:text-xs font-semibold tracking-[.12em] text-zinc-300 hover:text-white"></span>
           <span id="clockMini" class="hidden min-[380px]:block xl:hidden shrink-0 text-[10px] sm:text-xs font-semibold tabular-nums text-zinc-400 before:content-['·'] before:mr-1.5 before:text-zinc-600"></span>
         </span>
@@ -117,8 +126,35 @@
   </header>
 
   <!-- GİRİŞ / KAYIT EKRANI -->
-  <section id="authView" class="hidden relative min-h-screen grid place-items-center px-4 pt-24 pb-10 bg-[radial-gradient(ellipse_at_top,_#3b0a0d_0%,_#141414_55%)]">
-    <form id="authForm" novalidate class="panel-enter w-full max-w-md bg-black/75 rounded-lg px-6 py-8 sm:px-12 sm:py-12">
+  <section id="authView" class="hidden relative min-h-screen overflow-hidden bg-ink-900">
+    <!-- Kayan afiş duvarı (TMDB'de bu hafta öne çıkanlar) -->
+    <div id="posterWall" aria-hidden="true" class="absolute inset-0 flex flex-col justify-center gap-3 -rotate-6 scale-125 opacity-0 transition-opacity duration-1000 pointer-events-none"></div>
+    <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(20,20,20,.55)_0%,_rgba(20,20,20,.92)_70%)]"></div>
+    <div class="absolute inset-0 bg-gradient-to-b from-black/80 via-black/40 to-ink-900"></div>
+
+    <div class="relative min-h-screen max-w-6xl mx-auto px-5 sm:px-8 pt-28 sm:pt-32 pb-12 grid lg:grid-cols-[1.1fr_.9fr] gap-10 lg:gap-16 items-center">
+      <div class="text-center lg:text-left">
+        <p class="rise font-display text-lg sm:text-xl tracking-[.25em] text-brand">KİŞİSEL SİNEMA DEFTERİN</p>
+        <h1 class="rise mt-2 text-[40px] leading-[1.02] sm:text-6xl lg:text-7xl font-black [text-wrap:balance]" style="animation-delay:.05s">İzlediğin her şey, <span class="text-brand">tek bir yerde.</span></h1>
+        <p class="rise mt-5 text-base sm:text-lg text-zinc-300 max-w-xl mx-auto lg:mx-0 leading-relaxed" style="animation-delay:.1s">Netflix, Prime Video ve HBO Max'te izlediklerin arşivine kendiliğinden düşsün. Dizide kaldığın bölümü unutma, sıradaki filmini fragmanından seç.</p>
+        <ul class="rise mt-7 grid grid-cols-2 gap-2.5 sm:gap-3 max-w-xl mx-auto lg:mx-0 text-left" style="animation-delay:.15s">
+          <li class="flex items-center gap-2.5 p-3 rounded-lg bg-white/[.06] ring-1 ring-white/10 backdrop-blur-sm">
+            <span class="w-9 h-9 shrink-0 rounded-md bg-brand/20 text-brand grid place-items-center"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.7L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.7L4 15.5M4 20v-4.5h4.5"/></svg></span>
+            <span class="text-[13px] sm:text-sm font-semibold leading-tight">Platformlardan otomatik eşitleme</span></li>
+          <li class="flex items-center gap-2.5 p-3 rounded-lg bg-white/[.06] ring-1 ring-white/10 backdrop-blur-sm">
+            <span class="w-9 h-9 shrink-0 rounded-md bg-brand/20 text-brand grid place-items-center"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>
+            <span class="text-[13px] sm:text-sm font-semibold leading-tight">Fragman önizleme</span></li>
+          <li class="flex items-center gap-2.5 p-3 rounded-lg bg-white/[.06] ring-1 ring-white/10 backdrop-blur-sm">
+            <span class="w-9 h-9 shrink-0 rounded-md bg-brand/20 text-brand grid place-items-center"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></span>
+            <span class="text-[13px] sm:text-sm font-semibold leading-tight">Dizide kaldığın bölüm</span></li>
+          <li class="flex items-center gap-2.5 p-3 rounded-lg bg-white/[.06] ring-1 ring-white/10 backdrop-blur-sm">
+            <span class="w-9 h-9 shrink-0 rounded-md bg-brand/20 text-brand grid place-items-center"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
+            <span class="text-[13px] sm:text-sm font-semibold leading-tight">İzleme istatistiklerin</span></li>
+        </ul>
+        <p class="rise hidden lg:block mt-6 text-sm text-zinc-500" style="animation-delay:.2s">Ücretsiz · Telefonda ana ekrana ekleyip uygulama gibi kullan</p>
+      </div>
+
+    <form id="authForm" novalidate class="rise w-full max-w-md mx-auto lg:mx-0 lg:justify-self-end bg-black/70 backdrop-blur-md ring-1 ring-white/10 rounded-xl px-6 py-8 sm:px-10 sm:py-10 shadow-[0_30px_80px_rgba(0,0,0,.7)]" style="animation-delay:.12s">
       <h2 id="authTitle" class="text-3xl font-bold">Oturum Aç</h2>
       <p id="authSub" class="text-sm text-zinc-400 mt-2">Arşivine erişmek için hesabınla giriş yap.</p>
 
@@ -145,6 +181,7 @@
       <button type="submit" id="authBtn" class="w-full h-12 mt-7 rounded bg-brand hover:bg-brand-hover active:bg-brand-dark font-bold disabled:opacity-60 disabled:cursor-wait">Oturum Aç</button>
       <button type="button" id="forgotBtn" class="w-full h-11 mt-2 text-sm text-zinc-300 hover:underline">Şifreni mi unuttun?</button>
     </form>
+    </div>
   </section>
 
   <!-- UYGULAMA -->
@@ -495,7 +532,7 @@
     // Türk yapımları dahil oyuncuların rol adları ve fotoğrafları).
     // Boş bırakılırsa afişler Vikipedi'den, oyuncular Wikidata'dan gelir.
     // Sürüm: her yayında değişir; telefondaki önbellekte eski sürüm kalırsa uygulama kendini yeniler
-    const APP_VERSION       = "2026-12-05.4";
+    const APP_VERSION       = "2026-12-05.5";
     const TMDB_API_KEY      = "c37688220b1e33e5c534056eff2e75d7";
     // Elle yüklenen görsellerin saklanacağı Supabase Storage klasörü (bucket)
     const STORAGE_BUCKET    = "posters";
@@ -1108,7 +1145,28 @@
       toast(error ? "Gönderilemedi: " + authErrTR(error.message) : `${mem.email} adresine şifre sıfırlama e-postası gönderildi`, error ? "err" : "ok");
     }
 
+    // Giriş ekranının arka planı: TMDB'de bu hafta öne çıkan yapımların afişleri, yavaşça kayan şeritler halinde
+    let wallLoaded = false;
+    async function loadPosterWall() {
+      if (wallLoaded || !TMDB_API_KEY) return;
+      wallLoaded = true;
+      try {
+        const k = encodeURIComponent(TMDB_API_KEY);
+        const pages = await Promise.all([1, 2].map((p) => fetch(`https://api.themoviedb.org/3/trending/all/week?api_key=${k}&language=tr-TR&page=${p}`).then((r) => r.json())));
+        const posters = [...new Set(pages.flatMap((j) => j.results || []).map((x) => x.poster_path).filter(Boolean))];
+        if (posters.length < 12) return;
+        const rows = 4, per = Math.ceil(posters.length / rows);
+        $("posterWall").innerHTML = Array.from({ length: rows }, (_, r) => {
+          const list = posters.slice(r * per, r * per + per);
+          const imgs = list.map((p) => `<img src="https://image.tmdb.org/t/p/w185${p}" alt="" loading="lazy" decoding="async" />`).join("");
+          return `<div class="wall-row ${r % 2 ? "rev" : ""}" style="--d:${70 + r * 12}s">${imgs}${imgs}</div>`;   // iki kez: kesintisiz döngü
+        }).join("");
+        requestAnimationFrame(() => { $("posterWall").style.opacity = "0.55"; });
+      } catch { wallLoaded = false; }
+    }
+
     function showApp(show) {
+      if (!show) loadPosterWall();
       $("authView").classList.toggle("hidden", show);
       $("appView").classList.toggle("hidden", !show);
       document.querySelectorAll(".app-only").forEach((el) => (el.style.display = show ? "" : "none"));
@@ -1125,7 +1183,7 @@
       if (n) return n;
       if (DEMO) return "Hakan BİRLİK";
       const e = session?.user?.email || "";
-      return e ? e.split("@")[0] : "";
+      return e ? e.split("@")[0] : "SİNEMA DEFTERİN";
     };
     function showOwner() { $("ownerName").textContent = ownerName(); }
     async function editOwnerName(e) {
