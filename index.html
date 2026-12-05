@@ -2402,7 +2402,7 @@ addEventListener("message",e=>{if(e.origin===O&&e.data&&e.data.type==="filmarsiv
       const out = [];
       const maxPages = opts.maxPages || 40;
       for (let page = 1; page <= maxPages; page++) {
-        const r = await fetch(`https://api.trakt.tv/users/${encodeURIComponent(user)}/history?page=${page}&limit=100`, {
+        const r = await fetch(`https://api.trakt.tv/users/${encodeURIComponent(user)}/history?page=${page}&limit=100&_=${Date.now()}`, {
           headers: { "Content-Type": "application/json", "trakt-api-version": "2", "trakt-api-key": TRAKT_CLIENT_ID },
         });
         if (r.status === 401 || r.status === 403) throw new Error("Trakt profilin gizli görünüyor. Trakt → Settings → Privacy bölümünden profilini herkese açık yap.");
