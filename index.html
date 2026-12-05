@@ -494,6 +494,8 @@
     // İsteğe bağlı: themoviedb.org ücretsiz API anahtarı (daha isabetli afişler,
     // Türk yapımları dahil oyuncuların rol adları ve fotoğrafları).
     // Boş bırakılırsa afişler Vikipedi'den, oyuncular Wikidata'dan gelir.
+    // Sürüm: her yayında değişir; telefondaki önbellekte eski sürüm kalırsa uygulama kendini yeniler
+    const APP_VERSION       = "2026-12-05.4";
     const TMDB_API_KEY      = "c37688220b1e33e5c534056eff2e75d7";
     // Elle yüklenen görsellerin saklanacağı Supabase Storage klasörü (bucket)
     const STORAGE_BUCKET    = "posters";
@@ -2914,6 +2916,26 @@ addEventListener("message",e=>{if(e.origin===O&&e.data&&e.data.type==="filmarsiv
     $("importGo").addEventListener("click", doImport);
     $("traktGo").addEventListener("click", fromTrakt);
     $("traktAuto").addEventListener("change", onTraktAutoToggle);
+    // ---------- Kendini güncelleme ----------
+    let lastVerCheck = 0;
+    async function checkForUpdate() {
+      if (Date.now() - lastVerCheck < 60 * 1000) return;
+      lastVerCheck = Date.now();
+      try {
+        const t = await (await fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" })).text();
+        const v = t.match(/const APP_VERSION\s*=\s*"([^"]+)"/)?.[1];
+        if (!v || v === APP_VERSION) return;
+        // Açık bir pencere (form, içe aktarma…) varsa kullanıcının işini bölme
+        if (!MODALS.every((m) => $(m).classList.contains("hidden"))) { lastVerCheck = 0; return; }
+        const k = "film-arsivi-reloaded-" + v;
+        if (sessionStorage.getItem(k)) return;   // aynı sürüm için sonsuz yenileme olmasın
+        sessionStorage.setItem(k, "1");
+        location.replace(location.pathname + "?v=" + encodeURIComponent(v) + location.hash);
+      } catch {}
+    }
+    checkForUpdate();
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkForUpdate(); });
+
     // Ana ekrandan açılan uygulama arka plandan geri gelince de eşitle
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refreshUserThenSync(); });
     $("exportCsv").addEventListener("click", exportCsv);
