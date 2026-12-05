@@ -1580,6 +1580,9 @@
       banner.classList.remove("h-44", "sm:h-60");
       banner.classList.add("aspect-video");
       banner.style.containerType = "size";
+      // Fragmanın üstündeki bulanık afişi kaldır, koyu geçişi yalnızca alt kenarda bırak (silik görünmesin)
+      [...banner.children].forEach((c) => { if (!c.classList.contains("bg-gradient-to-t")) c.remove(); });
+      banner.querySelectorAll(".bg-gradient-to-t").forEach((g) => { g.className = "absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-ink-800 to-transparent pointer-events-none"; });
       banner.insertAdjacentHTML("afterbegin", `<div data-trailer class="absolute inset-0 bg-black">${coverFrame(key)}</div>`);
       banner.insertAdjacentHTML("beforeend", `
         <div class="absolute left-3 top-3 z-20 flex gap-2">
