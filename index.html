@@ -1309,7 +1309,15 @@
       fillPlatforms();
       fillMeta();
       processNetflix();
-      if (!error) autoTraktSync();
+      if (!error) refreshUserThenSync();
+    }
+
+    // Ayar başka bir cihazdan ya da sunucudan değişmiş olabilir: güncel hesap bilgisini alıp eşitle
+    async function refreshUserThenSync() {
+      if (!DEMO && db && session) {
+        try { const { data } = await db.auth.getUser(); if (data?.user && session) session = { ...session, user: data.user }; } catch {}
+      }
+      autoTraktSync();
     }
 
     // ---------- Liste görünümü ----------
@@ -2796,7 +2804,7 @@ addEventListener("message",e=>{if(e.origin===O&&e.data&&e.data.type==="filmarsiv
     $("traktGo").addEventListener("click", fromTrakt);
     $("traktAuto").addEventListener("change", onTraktAutoToggle);
     // Ana ekrandan açılan uygulama arka plandan geri gelince de eşitle
-    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") autoTraktSync(); });
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refreshUserThenSync(); });
     $("exportCsv").addEventListener("click", exportCsv);
     $("wlSearch").addEventListener("input", (e) => { clearTimeout(wlTimer); const q = e.target.value.trim(); wlTimer = setTimeout(() => searchWatch(q), 400); });
     $("wlSearch").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); clearTimeout(wlTimer); searchWatch(e.target.value.trim()); } });
