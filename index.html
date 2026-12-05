@@ -1494,6 +1494,7 @@
         ${m.poster_url
           ? `<img src="${esc(m.poster_url)}" alt="" referrerpolicy="no-referrer" class="w-full h-full object-cover object-[50%_22%] scale-110 blur-[3px] opacity-55" onerror="this.remove()" />`
           : `<div class="w-full h-full bg-[radial-gradient(ellipse_at_70%_30%,_#5a0b10_0%,_#141414_65%)]"></div>`}
+        <div id="heroTrailer" class="absolute inset-0 overflow-hidden opacity-0 transition-opacity duration-1000 pointer-events-none"></div>
         <div class="absolute inset-0 bg-gradient-to-r from-ink-900 via-ink-900/75 to-transparent"></div>
         <div class="absolute inset-0 bg-gradient-to-t from-ink-900 via-ink-900/10 to-black/50"></div>
       </div>
@@ -1518,6 +1519,87 @@
       </div>`;
     }
 
+    // ---------- Fragman önizlemesi (TMDB → YouTube) ----------
+    const TRAILER_KEY = "film-arsivi-trailer-v1";
+    let trailerCache = {};
+    try { trailerCache = JSON.parse(localStorage.getItem(TRAILER_KEY)) || {}; } catch {}
+    const prefersReduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const saveData = () => !!navigator.connection?.saveData;
+
+    async function getTrailer(m) {
+      if (!TMDB_API_KEY || !m) return null;
+      const k = encodeURIComponent(TMDB_API_KEY);
+      let type = isSeries(m) ? "tv" : "movie", id = m.tmdb_id > 0 ? m.tmdb_id : null;
+      const ck = id ? `${type}:${id}` : `q:${type}:${loose(m.title)}`;
+      if (ck in trailerCache) return trailerCache[ck];
+      let key = null;
+      try {
+        if (!id) {
+          const j = await (await fetch(`https://api.themoviedb.org/3/search/${type}?api_key=${k}&language=tr-TR&query=${encodeURIComponent(m.title)}`)).json();
+          id = j.results?.[0]?.id;
+        }
+        if (id) {
+          const pick = (list) => {
+            const yt = (list || []).filter((v) => v.site === "YouTube" && v.key);
+            const rank = (v) => (v.type === "Trailer" ? 0 : v.type === "Teaser" ? 1 : 2) * 2 + (v.official ? 0 : 1);
+            return yt.sort((a, b) => rank(a) - rank(b))[0]?.key || null;
+          };
+          const tr = await (await fetch(`https://api.themoviedb.org/3/${type}/${id}/videos?api_key=${k}&language=tr-TR`)).json();
+          key = pick(tr.results);
+          if (!key) key = pick((await (await fetch(`https://api.themoviedb.org/3/${type}/${id}/videos?api_key=${k}`)).json()).results);
+        }
+      } catch { return null; }   // ağ hatası: önbelleğe yazma, sonra tekrar dener
+      trailerCache[ck] = key;
+      try { localStorage.setItem(TRAILER_KEY, JSON.stringify(trailerCache)); } catch {}
+      return key;
+    }
+
+    const ytSrc = (key, { sound = false } = {}) =>
+      `https://www.youtube-nocookie.com/embed/${encodeURIComponent(key)}?autoplay=1&mute=${sound ? 0 : 1}&controls=${sound ? 1 : 0}&loop=1&playlist=${encodeURIComponent(key)}&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1`;
+    // Kapsayıcıyı dolduracak şekilde (object-fit: cover gibi) yerleşen iframe
+    const coverFrame = (key) => `<iframe src="${ytSrc(key)}" title="Fragman" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"
+      class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 border-0 pointer-events-none" style="width:max(100%,177.78cqh);height:max(100%,56.25cqw)"></iframe>`;
+
+    async function playHeroTrailer(m) {
+      if (prefersReduced() || saveData() || !matchMedia("(min-width: 768px)").matches) return;   // telefonda veri harcamasın
+      const key = await getTrailer(m);
+      const box = $("heroTrailer");
+      if (!key || !box || document.hidden || !$("detailModal").classList.contains("hidden")) return;
+      box.style.containerType = "size";
+      box.innerHTML = coverFrame(key);
+      setTimeout(() => { box.style.opacity = "0.6"; }, 1800);   // YouTube başlığı kaybolunca belirginleştir
+    }
+    function stopHeroTrailer() { const b = $("heroTrailer"); if (b) { b.style.opacity = "0"; b.innerHTML = ""; } }
+
+    async function loadTrailer(m) {
+      const id = m.id;
+      const key = await getTrailer(m);
+      const banner = document.querySelector("#detailBody [data-trailer-banner]");
+      if (!key || !banner || detailId !== id || $("detailModal").classList.contains("hidden")) return;
+      stopHeroTrailer();
+      banner.classList.remove("h-44", "sm:h-60");
+      banner.classList.add("aspect-video");
+      banner.style.containerType = "size";
+      banner.insertAdjacentHTML("afterbegin", `<div data-trailer class="absolute inset-0 bg-black">${coverFrame(key)}</div>`);
+      banner.insertAdjacentHTML("beforeend", `
+        <div class="absolute left-3 top-3 z-20 flex gap-2">
+          <button type="button" data-trailer-sound class="h-9 px-3 rounded-full bg-black/70 hover:bg-black text-xs font-semibold inline-flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4zM16 9a5 5 0 0 1 0 6M19 6a9 9 0 0 1 0 12"/></svg> Sesli izle
+          </button>
+          <a href="https://www.youtube.com/watch?v=${encodeURIComponent(key)}" target="_blank" rel="noopener" class="h-9 px-3 rounded-full bg-black/70 hover:bg-black text-xs font-semibold inline-flex items-center">YouTube'da aç</a>
+        </div>`);
+      banner.querySelector("[data-trailer-sound]").addEventListener("click", (e) => {
+        const f = banner.querySelector("[data-trailer] iframe");
+        f.src = ytSrc(key, { sound: true });
+        f.classList.remove("pointer-events-none");
+        banner.querySelectorAll(".bg-gradient-to-t").forEach((g) => g.remove());
+        // Başlık alanı videonun üstüne binmesin; YouTube kontrolleri görünsün
+        const next = banner.nextElementSibling;
+        if (next) { next.classList.remove("-mt-24", "sm:-mt-32"); next.classList.add("mt-4"); }
+        e.currentTarget.remove();
+      });
+    }
+
     function emptyHTML() {
       return `
       <div class="${PAD} py-20 text-center">
@@ -1536,9 +1618,16 @@
         <div class="flex gap-2 overflow-hidden">${Array.from({ length: 8 }, () => `<div class="w-[118px] sm:w-[150px] lg:w-[178px] shrink-0 aspect-[2/3] bg-ink-700 rounded-md"></div>`).join("")}</div>
       </div>`).join("");
 
+    let heroFor = null, heroTimer = null;
     function setHero(m) {
       $("hero").classList.toggle("hidden", !m);
+      // Aynı yapım için vitrini yeniden çizme (oynayan fragman kesilmesin)
+      const sig = m ? JSON.stringify([m.id, m.title, m.poster_url, m.rating, m.notes, m.platform, m.season, m.episode, m.watched_date, m.genre]) : null;
+      if (sig && sig === heroFor && $("hero").innerHTML) { $("toolbar").className = `relative z-10 ${PAD} -mt-16 sm:-mt-20`; return; }
+      heroFor = sig;
+      clearTimeout(heroTimer);
       $("hero").innerHTML = m ? heroHTML(m) : "";
+      if (m) heroTimer = setTimeout(() => playHeroTrailer(m), 2500);
       $("toolbar").className = `relative z-10 ${PAD} ` + (m ? "-mt-16 sm:-mt-20" : "pt-24 sm:pt-28");
     }
 
@@ -1586,7 +1675,7 @@
     let detailId = null;
     function watchDetailHTML(m) {
       return `
-      <div class="relative h-44 sm:h-60 overflow-hidden">
+      <div data-trailer-banner class="relative h-44 sm:h-60 overflow-hidden transition-[height] duration-500">
         ${m.poster_url ? `<img src="${esc(m.poster_url)}" alt="" referrerpolicy="no-referrer" class="w-full h-full object-cover object-[50%_20%] scale-110 blur-[2px] opacity-70" onerror="this.remove()" />` : `<div class="w-full h-full bg-[radial-gradient(ellipse_at_top,_#5a0b10_0%,_#181818_70%)]"></div>`}
         <div class="absolute inset-0 bg-gradient-to-t from-ink-800 via-ink-800/40 to-transparent"></div>
       </div>
@@ -1626,7 +1715,7 @@
       if (m.watchlist) return watchDetailHTML(m);
       const r = m.rating == null ? null : Number(m.rating);
       return `
-      <div class="relative h-44 sm:h-60 overflow-hidden">
+      <div data-trailer-banner class="relative h-44 sm:h-60 overflow-hidden transition-[height] duration-500">
         ${m.poster_url
           ? `<img src="${esc(m.poster_url)}" alt="" referrerpolicy="no-referrer" class="w-full h-full object-cover object-[50%_20%] scale-110 blur-[2px] opacity-70" onerror="this.remove()" />`
           : `<div class="w-full h-full bg-[radial-gradient(ellipse_at_top,_#5a0b10_0%,_#181818_70%)]"></div>`}
@@ -1739,6 +1828,7 @@
       if (!m) { closeModal("detailModal"); return; }
       $("detailBody").innerHTML = detailHTML(m);
       loadCast(m);
+      loadTrailer(m);
     }
     // ---------- Elle görsel ekleme ----------
     async function resizeImage(file, maxW = 600) {
@@ -1997,12 +2087,16 @@
       $("detailBody").innerHTML = detailHTML(m);
       openModal("detailModal");
       loadCast(m);
+      loadTrailer(m);
     }
 
     // ---------- Modallar ----------
     function openModal(id) { $(id).classList.remove("hidden"); document.body.style.overflow = "hidden"; }
     const MODALS = ["detailModal", "formModal", "deleteModal", "importModal", "adminModal", "statsModal", "watchModal"];
-    function closeModal(id) { $(id).classList.add("hidden"); if (MODALS.every((m) => $(m).classList.contains("hidden"))) document.body.style.overflow = ""; }
+    function closeModal(id) {
+      if (id === "detailModal") $("detailBody").querySelectorAll("[data-trailer]").forEach((t) => t.remove());   // fragmanı durdur
+      $(id).classList.add("hidden"); if (MODALS.every((m) => $(m).classList.contains("hidden"))) document.body.style.overflow = "";
+    }
 
     function setRating(v) {
       v = Math.min(10, Math.max(1, Math.round(Number(v) * 2) / 2));
