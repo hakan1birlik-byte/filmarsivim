@@ -129,14 +129,19 @@
   <section id="authView" class="hidden relative min-h-screen overflow-hidden bg-ink-900">
     <!-- Kayan afiş duvarı (TMDB'de bu hafta öne çıkanlar) -->
     <div id="posterWall" aria-hidden="true" class="absolute inset-0 flex flex-col justify-center gap-3 -rotate-6 scale-125 opacity-0 transition-opacity duration-1000 pointer-events-none"></div>
-    <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(20,20,20,.55)_0%,_rgba(20,20,20,.92)_70%)]"></div>
-    <div class="absolute inset-0 bg-gradient-to-b from-black/80 via-black/40 to-ink-900"></div>
+    <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(20,20,20,.45)_0%,_rgba(20,20,20,.85)_75%)]"></div>
+    <div class="absolute inset-0 bg-gradient-to-b from-black/70 via-black/25 to-ink-900/95"></div>
 
     <div class="relative min-h-screen max-w-6xl mx-auto px-5 sm:px-8 pt-28 sm:pt-32 pb-12 grid lg:grid-cols-[1.1fr_.9fr] gap-10 lg:gap-16 items-center">
       <div class="text-center lg:text-left">
-        <p class="rise font-display text-lg sm:text-xl tracking-[.25em] text-brand">KİŞİSEL SİNEMA DEFTERİN</p>
+        <p class="rise font-display text-lg sm:text-xl tracking-[.25em] text-brand">NETFLIX · PRIME VIDEO · HBO MAX</p>
         <h1 class="rise mt-2 text-[40px] leading-[1.02] sm:text-6xl lg:text-7xl font-black [text-wrap:balance]" style="animation-delay:.05s">İzlediğin her şey, <span class="text-brand">tek bir yerde.</span></h1>
         <p class="rise mt-5 text-base sm:text-lg text-zinc-300 max-w-xl mx-auto lg:mx-0 leading-relaxed" style="animation-delay:.1s">Netflix, Prime Video ve HBO Max'te izlediklerin arşivine kendiliğinden düşsün. Dizide kaldığın bölümü unutma, sıradaki filmini fragmanından seç.</p>
+        <a href="#authForm" onclick="event.preventDefault();document.getElementById('authForm').scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>document.getElementById('aEmail').focus({preventScroll:true}),450)"
+          class="rise lg:hidden mt-6 inline-flex items-center gap-2 h-12 px-7 rounded-md bg-brand hover:bg-brand-hover font-bold shadow-[0_10px_30px_rgba(229,9,20,.35)]" style="animation-delay:.12s">
+          Hemen başla
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path d="M12 5v14m0 0-6-6m6 6 6-6"/></svg>
+        </a>
         <ul class="rise mt-7 grid grid-cols-2 gap-2.5 sm:gap-3 max-w-xl mx-auto lg:mx-0 text-left" style="animation-delay:.15s">
           <li class="flex items-center gap-2.5 p-3 rounded-lg bg-white/[.06] ring-1 ring-white/10 backdrop-blur-sm">
             <span class="w-9 h-9 shrink-0 rounded-md bg-brand/20 text-brand grid place-items-center"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.7L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.7L4 15.5M4 20v-4.5h4.5"/></svg></span>
@@ -154,7 +159,7 @@
         <p class="rise hidden lg:block mt-6 text-sm text-zinc-500" style="animation-delay:.2s">Ücretsiz · Telefonda ana ekrana ekleyip uygulama gibi kullan</p>
       </div>
 
-    <form id="authForm" novalidate class="rise w-full max-w-md mx-auto lg:mx-0 lg:justify-self-end bg-black/70 backdrop-blur-md ring-1 ring-white/10 rounded-xl px-6 py-8 sm:px-10 sm:py-10 shadow-[0_30px_80px_rgba(0,0,0,.7)]" style="animation-delay:.12s">
+    <form id="authForm" novalidate class="rise scroll-mt-20 w-full max-w-md mx-auto lg:mx-0 lg:justify-self-end bg-black/70 backdrop-blur-md ring-1 ring-white/10 rounded-xl px-6 py-8 sm:px-10 sm:py-10 shadow-[0_30px_80px_rgba(0,0,0,.7)]" style="animation-delay:.12s">
       <h2 id="authTitle" class="text-3xl font-bold">Oturum Aç</h2>
       <p id="authSub" class="text-sm text-zinc-400 mt-2">Arşivine erişmek için hesabınla giriş yap.</p>
 
@@ -532,7 +537,7 @@
     // Türk yapımları dahil oyuncuların rol adları ve fotoğrafları).
     // Boş bırakılırsa afişler Vikipedi'den, oyuncular Wikidata'dan gelir.
     // Sürüm: her yayında değişir; telefondaki önbellekte eski sürüm kalırsa uygulama kendini yeniler
-    const APP_VERSION       = "2026-12-05.5";
+    const APP_VERSION       = "2026-12-05.6";
     const TMDB_API_KEY      = "c37688220b1e33e5c534056eff2e75d7";
     // Elle yüklenen görsellerin saklanacağı Supabase Storage klasörü (bucket)
     const STORAGE_BUCKET    = "posters";
@@ -1161,7 +1166,7 @@
           const imgs = list.map((p) => `<img src="https://image.tmdb.org/t/p/w185${p}" alt="" loading="lazy" decoding="async" />`).join("");
           return `<div class="wall-row ${r % 2 ? "rev" : ""}" style="--d:${70 + r * 12}s">${imgs}${imgs}</div>`;   // iki kez: kesintisiz döngü
         }).join("");
-        requestAnimationFrame(() => { $("posterWall").style.opacity = "0.55"; });
+        requestAnimationFrame(() => { $("posterWall").style.opacity = "0.85"; });
       } catch { wallLoaded = false; }
     }
 
